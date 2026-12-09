@@ -1,6 +1,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% if page.title %}{{ page.title }} · {{ site.title }}{% else %}{{ site.title }}{% endif %}</title>
+{% assign site_name = site.title | strip %}
+{% assign page_name = page.title | strip %}
+<title>{% if page_name != "" and site_name != "" %}{{ page_name }} · {{ site_name }}{% elsif page_name != "" %}{{ page_name }}{% elsif site_name != "" %}{{ site_name }}{% else %}首页{% endif %}</title>
 {% if page.layout == "post" and page.description %}
 <meta name="description" content="{{ page.description | strip_html | truncate: 120 }}">
 {% else %}

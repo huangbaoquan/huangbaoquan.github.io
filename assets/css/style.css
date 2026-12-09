@@ -79,6 +79,14 @@ a:hover {
 
 .site-head .brand:hover { text-decoration: none; }
 
+.site-head.no-brand {
+  justify-content: flex-start;
+}
+
+.site-head.no-brand nav a:first-child {
+  margin-left: 0;
+}
+
 .site-head nav a {
   font-size: 0.9rem;
   color: var(--ink-2);

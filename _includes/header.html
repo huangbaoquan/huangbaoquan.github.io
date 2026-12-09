@@ -1,5 +1,8 @@
-<header class="site-head">
-  <a class="brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+{% assign site_name = site.title | strip %}
+<header class="site-head{% if site_name == '' %} no-brand{% endif %}">
+  {% if site_name != '' %}
+  <a class="brand" href="{{ '/' | relative_url }}">{{ site_name }}</a>
+  {% endif %}
   <nav>
     <a href="{{ '/' | relative_url }}">文章</a>
     <a href="{{ '/archive/' | relative_url }}">目录</a>
