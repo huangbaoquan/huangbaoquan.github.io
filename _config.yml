@@ -1,0 +1,42 @@
+title: 黄宝权
+description: 个人文章归档
+author: 黄宝权
+lang: zh-CN
+
+url: "https://huangbaoquan.github.io"
+baseurl: ""
+
+# 中文标题直接进 URL，例如 /2026/12/09/文章标题/
+permalink: /:year/:month/:day/:title/
+
+# 文件名里的日期统一按北京时间理解；未来的日期也照常发布，避免时区差导致文章"消失"
+timezone: Asia/Shanghai
+future: true
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+  auto_ids: true
+  footnote_nr: 1
+
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+  - scope:
+      path: ""
+      type: pages
+    values:
+      layout: page
+
+# 不参与构建的文件
+exclude:
+  - README.md
+  - scripts
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - node_modules

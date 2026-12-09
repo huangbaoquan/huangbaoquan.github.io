@@ -1,0 +1,26 @@
+---
+layout: default
+title: 目录
+permalink: /archive/
+---
+<p class="lead">共 {{ site.posts.size }} 篇，按年份归档。</p>
+
+{% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+
+{% if years.size > 1 %}
+<p class="years-nav">
+  {% for year in years %}<a href="#y{{ year.name }}">{{ year.name }}</a>{% unless forloop.last %}<span class="sep">·</span>{% endunless %}{% endfor %}
+</p>
+{% endif %}
+
+{% for year in years %}
+<h2 class="year" id="y{{ year.name }}">{{ year.name }}<span class="count">{{ year.items.size }}</span></h2>
+<ul class="list full">
+  {% for post in year.items %}
+  <li>
+    <time>{{ post.date | date: "%Y-%m-%d" }}</time>
+    <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}

@@ -1,0 +1,49 @@
+---
+layout: default
+---
+<article class="post">
+  <header class="post-head">
+    <h1>{{ page.title }}</h1>
+    <p class="meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y-%m-%d" }}</time>
+      {% if page.source %}
+      <span class="sep">·</span>
+      <a href="{{ page.source | relative_url }}">下载原文</a>
+      {% endif %}
+    </p>
+  </header>
+
+  <nav class="toc" id="post-toc" hidden>
+    <p class="toc-title">目录</p>
+    <ol id="post-toc-list"></ol>
+  </nav>
+
+  <div class="content" id="post-content">
+{{ content }}
+  </div>
+
+  <p class="post-foot"><a href="{{ '/' | relative_url }}">← 返回文章列表</a></p>
+</article>
+
+<script>
+(function () {
+  var content = document.getElementById('post-content');
+  if (!content) return;
+  var heads = content.querySelectorAll('h2, h3');
+  if (heads.length < 2) return;
+
+  var toc = document.getElementById('post-toc');
+  var list = document.getElementById('post-toc-list');
+  heads.forEach(function (h, i) {
+    if (!h.id) h.id = 'h-' + (i + 1);
+    var li = document.createElement('li');
+    li.className = h.tagName === 'H3' ? 'lv3' : 'lv2';
+    var a = document.createElement('a');
+    a.href = '#' + h.id;
+    a.textContent = h.textContent;
+    li.appendChild(a);
+    list.appendChild(li);
+  });
+  toc.hidden = false;
+})();
+</script>

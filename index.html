@@ -1,1 +1,24 @@
-<p>Hello 大家好</p>
+---
+layout: default
+title: 文章
+show_title: false
+---
+<p class="lead">写点东西，留个记录。</p>
+
+{% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+
+{% if years.size == 0 %}
+<p class="empty">还没有文章。把 Word 文件放进仓库的 <code>_inbox/</code> 目录，会自动发布。</p>
+{% else %}
+{% for year in years %}
+<h2 class="year">{{ year.name }}</h2>
+<ul class="list">
+  {% for post in year.items %}
+  <li>
+    <time>{{ post.date | date: "%m-%d" }}</time>
+    <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}
+{% endif %}

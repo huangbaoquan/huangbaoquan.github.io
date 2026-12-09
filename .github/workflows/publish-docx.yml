@@ -1,0 +1,58 @@
+name: 发布 Word 文章
+
+# 作用：把 _inbox/ 里新上传的 Word 文件转成文章并提交。
+# 转换逻辑全部在 scripts/word2post.py，网页上传和本地脚本走的是同一条路。
+
+on:
+  push:
+    paths:
+      - "_inbox/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-inbox
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出仓库
+        uses: actions/checkout@v4
+
+      - name: 检查待处理文件
+        id: scan
+        run: |
+          shopt -s nullglob
+          files=(_inbox/*.docx _inbox/*.DOCX _inbox/*.doc)
+          echo "count=${#files[@]}" >> "$GITHUB_OUTPUT"
+          echo "发现 ${#files[@]} 个待转换文件"
+
+      - name: 安装 pandoc
+        if: steps.scan.outputs.count != '0'
+        run: |
+          if ! command -v pandoc >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq pandoc
+          fi
+          pandoc --version | head -1
+
+      - name: 转换
+        if: steps.scan.outputs.count != '0'
+        run: python3 scripts/word2post.py
+
+      - name: 提交结果
+        if: steps.scan.outputs.count != '0'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --staged --quiet; then
+            echo "没有需要提交的变更"
+            exit 0
+          fi
+          git commit -m "自动发布：${GITHUB_SHA::7}"
+          git push
