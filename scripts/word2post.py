@@ -130,7 +130,9 @@ def demote_headings(markdown: str) -> str:
     for line in markdown.splitlines():
         m = re.match(r"^(#{1,4})\s+(.*\S)\s*$", line)
         if m:
-            out.append(("#" * min(4, len(m.group(1)) + 1)) + " " + m.group(2))
+            # Word 的标题样式常自带加粗，去掉 Markdown 加粗符号，让目录干净
+            text = re.sub(r"\*\*(.+?)\*\*", r"\1", m.group(2))
+            out.append(("#" * min(4, len(m.group(1)) + 1)) + " " + text.strip())
         else:
             out.append(line)
     return "\n".join(out)
