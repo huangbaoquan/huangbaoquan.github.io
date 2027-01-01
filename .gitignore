@@ -5,5 +5,6 @@ _site/
 .DS_Store
 Thumbs.db
 *.tmp
+output/
 __pycache__/
 *.pyc

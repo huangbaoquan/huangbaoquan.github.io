@@ -24,7 +24,8 @@ EOF
 
 pull_and_push() {
   git pull --rebase --autostash --quiet || true
-  git add -A
+  # 只提交发布相关的目录，别把 output/、临时文件之类的顺手带上去
+  git add _inbox _posts
   if git diff --staged --quiet; then
     echo "没有需要提交的改动。"
     return
