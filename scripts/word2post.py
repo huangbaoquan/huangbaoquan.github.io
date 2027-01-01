@@ -31,6 +31,8 @@ from pathlib import Path
 
 DATE_PREFIX = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})[-_ ]*(.*)$")
 H1_LINE = re.compile(r"^#\s+(.+?)\s*#*\s*$")
+ANY_H1 = re.compile(r"^#\s+\S", re.M)
+BOLD_ONLY = re.compile(r"^\*\*(.+?)\*\*$")
 BAD_SLUG_CHARS = re.compile(r'[\\/:*?"<>|#%\x00-\x1f]')
 MULTI_DASH = re.compile(r"-{2,}")
 MEDIA_REF = re.compile(r'(\]\(|<img[^>]*\bsrc=")((?:\./)?media/[^)"\s>]+)')
@@ -80,24 +82,58 @@ def run_pandoc(src: Path, workdir: Path) -> str:
 
 
 def split_title(markdown: str, title_hint: str):
-    """取正文里第一个一级标题当标题，并把它从正文里去掉。"""
+    """判断文章标题，并把它从正文里去掉。只有"文档最开头"的标题才算标题。"""
     lines = markdown.splitlines()
-    scanned = 0
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        if not stripped:
-            continue
-        scanned += 1
-        m = H1_LINE.match(stripped)
-        if m:
-            title = m.group(1).strip()
-            del lines[i]
-            while lines and not lines[0].strip():
-                lines.pop(0)
-            return (title or title_hint), "\n".join(lines)
-        if scanned >= 15:
-            break
+    idx = next((i for i, l in enumerate(lines[:12]) if l.strip()), None)
+    if idx is None:
+        return title_hint, markdown
+
+    first = lines[idx].strip()
+
+    # 1. 正文第一条就是一级标题 —— 典型文档标题
+    m = H1_LINE.match(first)
+    if m:
+        del lines[idx]
+        return clean_title(m.group(1), title_hint), "\n".join(lines)
+
+    # 2. 正文第一条是"整段加粗"的标题块（很多中文文档这样写大标题）
+    #    这种情况优先用文件名（用户上传时自己起的名），拿不到才用加粗那段文字
+    b = BOLD_ONLY.match(first)
+    if b and len(b.group(1)) <= 32 and "\n" not in first:
+        title = title_hint or clean_title(b.group(1), title_hint)
+        del lines[idx]
+        return title, "\n".join(lines)
+
+    # 3. 都不像标题 —— 用文件名里给的提示
     return title_hint, markdown
+
+
+def clean_title(raw: str, fallback: str) -> str:
+    """去掉 Markdown 强调符号和井号，避免标题里出现 **xxx** 这种残渣。"""
+    t = raw.strip()
+    t = re.sub(r"^#+\s*", "", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", t)
+    t = re.sub(r"^\*+|\*+$", "", t)
+    t = re.sub(r"^#+|#+$", "", t)
+    t = t.strip(" \t-_—·")
+    return t or fallback
+
+
+def demote_headings(markdown: str) -> str:
+    """
+    Word 里习惯用"标题 1"写章节。如果去掉文档标题后正文里还有一级标题，
+    统一降一级，避免和文章大标题打架，也能让文章页的目录生效。
+    """
+    if not ANY_H1.search(markdown):
+        return markdown
+    out = []
+    for line in markdown.splitlines():
+        m = re.match(r"^(#{1,4})\s+(.*\S)\s*$", line)
+        if m:
+            out.append(("#" * min(4, len(m.group(1)) + 1)) + " " + m.group(2))
+        else:
+            out.append(line)
+    return "\n".join(out)
 
 
 def rewrite_media(markdown: str, dest_rel: str) -> str:
@@ -185,6 +221,7 @@ def convert_one(src: Path, args, errors: list) -> None:
 
         title_hint = rest or stem
         title, body = split_title(raw, title_hint)
+        body = demote_headings(body)
         slug = slugify(rest) if rest else slugify(title)
 
         old_date, old_file = existing_date(args.posts, stem)
